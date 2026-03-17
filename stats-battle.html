@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>統計バトル — アクチュアリー確率・統計</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+<style>
+:root {
+  --bg:#0a0a0f; --surface:#13131a; --surface2:#1c1c27;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#f0f0f8; --muted:#7a7a9a;
+  --accent:#7c6df0; --accent2:#a599f5; --accent-bg:rgba(124,109,240,0.15);
+  --green:#4ade80; --green-bg:rgba(74,222,128,0.12);
+  --red:#f87171; --red-bg:rgba(248,113,113,0.12);
+  --amber:#fbbf24; --amber-bg:rgba(251,191,36,0.12);
+  --teal:#2dd4bf;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(124,109,240,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(124,109,240,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+#app{max-width:560px;margin:0 auto;padding:24px 16px 56px;position:relative;z-index:1;}
+.scr{display:none;}.scr.on{display:block;}
+
+/* START */
+.logo{text-align:center;margin-bottom:28px;padding-top:4px;}
+.logo h1{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:var(--text);letter-spacing:-2px;line-height:1;}
+.logo h1 span{color:var(--accent2);}
+.logo .tagline{font-size:13px;color:var(--muted);margin-top:8px;}
+.lv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.lv-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 10px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s,transform .15s;user-select:none;}
+.lv-card:hover{background:var(--surface2);border-color:var(--border2);transform:translateY(-2px);}
+.lv-card.sel{border-color:var(--accent);background:var(--accent-bg);}
+.lv-card .em{font-size:26px;display:block;margin-bottom:8px;}
+.lv-card .nm{font-size:13px;font-weight:500;color:var(--text);}
+.lv-card.sel .nm{color:var(--accent2);}
+.lv-card .dc{font-size:10px;color:var(--muted);margin-top:4px;}
+.info-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:12px;color:var(--muted);line-height:2.1;}
+.info-box span{color:var(--text);font-weight:500;}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.go-btn{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:background .15s,transform .1s;}
+.go-btn:hover{background:#6b5de0;transform:translateY(-1px);}
+.go-btn:disabled{background:var(--surface2);color:var(--muted);cursor:default;transform:none;}
+.list-btn{width:100%;padding:15px;background:var(--surface);color:var(--accent2);border:1px solid var(--accent);border-radius:12px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s;}
+.list-btn:hover{background:var(--accent-bg);}
+
+/* QUESTION LIST */
+.list-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.back-btn{padding:8px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px;cursor:pointer;transition:background .12s;white-space:nowrap;}
+.back-btn:hover{background:var(--surface2);}
+.list-header h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text);}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.cat-tab{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.cat-tab:hover{border-color:var(--border2);}
+.cat-tab.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent2);}
+.q-list{display:flex;flex-direction:column;gap:8px;}
+.q-list-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+.q-list-item .q-num{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.q-num .cat-badge{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--accent-bg);color:var(--accent2);border:1px solid rgba(124,109,240,.3);}
+.q-list-item .q-text{font-size:13px;color:var(--text);line-height:1.8;}
+
+/* HUD */
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.chip{font-size:11px;font-weight:500;padding:4px 10px;border-radius:20px;background:var(--surface);color:var(--muted);border:1px solid var(--border);font-family:'DM Mono',monospace;}
+.combo-disp{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--accent2);min-width:90px;text-align:center;}
+.combo-pop{animation:cpop .25s ease;}
+@keyframes cpop{0%{transform:scale(1.5);}100%{transform:scale(1);}}
+.xp-label{font-size:9px;color:var(--muted);margin-bottom:3px;font-family:'DM Mono',monospace;letter-spacing:1px;}
+.xp-wrap{height:4px;background:var(--surface2);border-radius:2px;margin-bottom:8px;overflow:hidden;}
+.xp-bar{height:4px;background:linear-gradient(90deg,var(--accent),var(--teal));border-radius:2px;transition:width .5s ease;}
+.t-wrap{height:3px;background:var(--surface2);border-radius:2px;margin-bottom:14px;overflow:hidden;}
+.t-bar{height:3px;background:var(--accent);border-radius:2px;transition:width .12s linear;}
+.t-bar.warn{background:var(--red);}
+.lvup-box{background:var(--accent-bg);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;text-align:center;font-size:13px;font-weight:500;color:var(--accent2);margin-bottom:12px;display:none;animation:cpop .3s ease;}
+.lvup-box.show{display:block;}
+
+/* QUESTION CARD */
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:12px;}
+.q-meta{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.tag{font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;font-family:'DM Mono',monospace;letter-spacing:.3px;}
+.tag-topic{background:var(--accent-bg);color:var(--accent2);border:1px solid rgba(124,109,240,.3);}
+.tag-type{background:rgba(45,212,191,.1);color:var(--teal);border:1px solid rgba(45,212,191,.2);}
+.tag-pts{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(251,191,36,.2);}
+.q-body{font-size:15px;color:var(--text);line-height:1.9;}
+.q-formula{font-family:'DM Mono',monospace;font-size:12px;background:var(--surface2);padding:10px 14px;border-radius:8px;margin-top:12px;color:var(--teal);line-height:1.7;border:1px solid var(--border);}
+
+/* CHOICES */
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.choices.wide{grid-template-columns:1fr;}
+.ch{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer;font-size:13px;color:var(--text);line-height:1.7;text-align:left;font-family:'DM Sans',sans-serif;transition:background .12s,border-color .12s,transform .1s;}
+.ch:hover:not(:disabled){background:var(--surface2);border-color:var(--border2);transform:translateY(-1px);}
+.ch.ok{background:var(--green-bg);border-color:var(--green);color:var(--green);font-weight:500;}
+.ch.ng{background:var(--red-bg);border-color:var(--red);color:var(--red);}
+.ch:disabled{cursor:default;transform:none;}
+.tf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.tf-btn{padding:14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:15px;font-weight:500;cursor:pointer;transition:background .12s,border-color .12s,transform .1s;font-family:'Syne',sans-serif;}
+.tf-btn:hover:not(:disabled){background:var(--surface2);transform:translateY(-1px);}
+.tf-btn.ok{background:var(--green-bg);border-color:var(--green);color:var(--green);}
+.tf-btn.ng{background:var(--red-bg);border-color:var(--red);color:var(--red);}
+.tf-btn:disabled{cursor:default;transform:none;}
+
+/* FEEDBACK */
+.fb{border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:10px;border:1px solid;}
+.fb.ok{background:var(--green-bg);border-color:rgba(74,222,128,.3);color:#86efac;}
+.fb.ng{background:var(--red-bg);border-color:rgba(248,113,113,.3);color:#fca5a5;}
+.fb-head{font-weight:700;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+.fb-combo{font-family:'Syne',sans-serif;font-size:13px;padding:2px 8px;border-radius:20px;background:rgba(124,109,240,.2);color:var(--accent2);}
+.nxt-btn{width:100%;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:background .15s;}
+.nxt-btn:hover{background:#6b5de0;}
+
+/* RESULT */
+.res-wrap{text-align:center;padding:8px 0 16px;}
+.res-rank{font-size:64px;display:block;margin-bottom:8px;}
+.res-grade{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--text);margin-bottom:6px;}
+.res-sub{font-size:13px;color:var(--muted);margin-bottom:24px;}
+.res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:24px;}
+.rs{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 6px;text-align:center;}
+.rs .v{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text);}
+.rs .l{font-size:9px;color:var(--muted);margin-top:3px;font-family:'DM Mono',monospace;letter-spacing:.5px;}
+.medals{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+.medal{font-size:11px;padding:4px 12px;border-radius:20px;background:var(--accent-bg);color:var(--accent2);border:1px solid rgba(124,109,240,.3);font-weight:500;}
+.res-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.retry-btn{padding:13px 28px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;}
+.retry-btn:hover{background:#6b5de0;}
+.retry-btn.out{background:var(--surface);color:var(--accent2);border:1px solid var(--accent);}
+.retry-btn.out:hover{background:var(--accent-bg);}
+
+.score-popup{position:fixed;pointer-events:none;font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--green);z-index:100;animation:floatUp .8s ease forwards;}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0);}100%{opacity:0;transform:translateY(-50px);}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- START -->
+<div id="s0" class="scr on">
+  <div class="logo">
+    <h1>統計<span>バトル</span></h1>
+    <div class="tagline">確率・統計の公式をコンボで攻略しよう</div>
+  </div>
+  <div class="lv-grid">
+    <div class="lv-card" onclick="pickLv('A',this)">
+      <span class="em">🎲</span><div class="nm">Level A</div><div class="dc">基礎の確率・分布</div>
+    </div>
+    <div class="lv-card" onclick="pickLv('B',this)">
+      <span class="em">📊</span><div class="nm">Level B</div><div class="dc">推定・検定・回帰</div>
+    </div>
+    <div class="lv-card" onclick="pickLv('C',this)">
+      <span class="em">⚡</span><div class="nm">Level C</div><div class="dc">時系列・高度な推測</div>
+    </div>
+  </div>
+  <div class="info-box">
+    🔥 <span>連続正解でコンボボーナス</span> — 最大×3倍！<br>
+    ⚡ <span>速く答えるほどボーナスポイント</span> 獲得<br>
+    🏆 <span>全問でランク判定</span>（S〜D）<br>
+    📋 <span>問題一覧</span> で全公式を確認できる
+  </div>
+  <div class="btn-row">
+    <button class="go-btn" id="gobtn" onclick="startGame()" disabled>レベルを選択</button>
+    <button class="list-btn" onclick="showList()">📋 問題一覧</button>
+  </div>
+</div>
+
+<!-- QUESTION LIST -->
+<div id="s3" class="scr">
+  <div class="list-header">
+    <button class="back-btn" onclick="show('s0')">← 戻る</button>
+    <h2>問題一覧</h2>
+  </div>
+  <div class="cat-tabs" id="catTabs"></div>
+  <div class="q-list" id="qList"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="s1" class="scr">
+  <div class="hud">
+    <span class="chip" id="qprog">1 / 10</span>
+    <span class="combo-disp" id="comboDisp"></span>
+    <span class="chip" id="scoreDisp">0 pts</span>
+  </div>
+  <div class="xp-label">XP ─────────────────────────────</div>
+  <div class="xp-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+  <div class="t-wrap"><div class="t-bar" id="tBar" style="width:100%"></div></div>
+  <div class="lvup-box" id="lvupBox"></div>
+  <div class="q-card">
+    <div class="q-meta" id="qMeta"></div>
+    <div class="q-body" id="qBody"></div>
+    <div class="q-formula" id="qForm" style="display:none;"></div>
+  </div>
+  <div id="ansArea"></div>
+  <div id="fbArea" style="display:none;"></div>
+  <button class="nxt-btn" id="nxtBtn" style="display:none;" onclick="nextQ()">次の問題 →</button>
+</div>
+
+<!-- RESULT -->
+<div id="s2" class="scr">
+  <div class="res-wrap">
+    <span class="res-rank" id="resRank"></span>
+    <div class="res-grade" id="resGrade"></div>
+    <div class="res-sub" id="resSub"></div>
+    <div class="res-grid">
+      <div class="rs"><div class="v" id="rsScore">0</div><div class="l">SCORE</div></div>
+      <div class="rs"><div class="v" id="rsAcc">0%</div><div class="l">ACCURACY</div></div>
+      <div class="rs"><div class="v" id="rsCombo">0</div><div class="l">MAX COMBO</div></div>
+      <div class="rs"><div class="v" id="rsTime">0s</div><div class="l">AVG TIME</div></div>
+    </div>
+    <div class="medals" id="medals"></div>
+    <div class="res-actions">
+      <button class="retry-btn" onclick="show('s0')">もう一度挑戦</button>
+      <button class="retry-btn out" onclick="showList()">📋 問題一覧</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+const ALL_QUESTIONS = [
+  // ── Level A ──
+  {lv:'A',cat:'確率の基礎',type:'四択',pts:10,time:22,
+   q:'ベイズの定理の正しい式はどれか？',
+   cs:['$P(A|B)=\\dfrac{P(B|A)\\,P(A)}{P(B)}$',
+       '$P(A|B)=P(A)\\cdot P(B)$',
+       '$P(A|B)=\\dfrac{P(A\\cup B)}{P(B)}$',
+       '$P(A|B)=\\dfrac{P(B|A)}{P(A)}$'],
+   ans:0,
+   exp:'ベイズの定理：$P(A|B)=P(B|A)P(A)/P(B)$。事前確率を事後確率に更新する基本式。'},
+
+  {lv:'A',cat:'確率の基礎',type:'正誤',pts:10,time:18,
+   q:'離散型確率変数 $X$ の「しっぽ確率」は $P(X>x)=\\displaystyle\\sum_{k>x}P(X=k)$ で定義される。',
+   cs:['正しい','誤り'],ans:0,
+   exp:'$P(X>x)=\\sum_{k}P(X=k)$（$k>x$ の整数の和）。連続型なら $\\int_x^{\\infty}f(t)dt$。'},
+
+  {lv:'A',cat:'モーメント',type:'穴埋め',pts:10,time:22,
+   q:'歪度（skewness）の定義式はどれか？（$\\mu_k=E[(X-\\mu)^k]$ は中心モーメント）',
+   cs:['$\\beta_1=\\dfrac{\\mu_3}{\\sigma^3}$',
+       '$\\beta_1=\\dfrac{\\mu_2}{\\sigma^2}$',
+       '$\\beta_1=\\dfrac{\\mu_4}{\\sigma^4}-3$',
+       '$\\beta_1=\\dfrac{\\mu_3}{\\sigma^2}$'],
+   ans:0,
+   exp:'歪度 $\\beta_1=\\mu_3/\\sigma^3$。正規分布では $0$。右裾が長いと正の値をとる。'},
+
+  {lv:'A',cat:'モーメント',type:'穴埋め',pts:10,time:22,
+   q:'（超過）尖度（excess kurtosis）の定義式はどれか？',
+   cs:['$\\beta_2=\\dfrac{\\mu_4}{\\sigma^4}-3$',
+       '$\\beta_2=\\dfrac{\\mu_4}{\\sigma^4}$',
+       '$\\beta_2=\\dfrac{\\mu_3}{\\sigma^3}$',
+       '$\\beta_2=\\dfrac{\\mu_4}{\\mu_2}$'],
+   ans:0,
+   exp:'超過尖度 $\\beta_2=\\mu_4/\\sigma^4-3$。正規分布では $0$。裾が厚いほど正。'},
+
+  {lv:'A',cat:'離散分布',type:'穴埋め',pts:10,time:22,
+   q:'二項分布 $\\mathrm{Bin}(n,p)$ の確率の式はどれか？',
+   cs:['$P(X=k)=\\dbinom{n}{k}p^k(1-p)^{n-k}$',
+       '$P(X=k)=p^k(1-p)^{n-k}$',
+       '$P(X=k)=\\dbinom{n}{k}p^k$',
+       '$P(X=k)=n\\cdot p^k(1-p)^{n-k}$'],
+   ans:0,
+   exp:'$\\mathrm{Bin}(n,p)$：$P(X=k)=\\binom{n}{k}p^k(1-p)^{n-k}$、$E[X]=np$、$\\mathrm{Var}(X)=np(1-p)$。'},
+
+  {lv:'A',cat:'離散分布',type:'穴埋め',pts:10,time:22,
+   q:'ポアソン分布 $\\mathrm{Po}(\\lambda)$ の確率の式はどれか？',
+   cs:['$P(X=k)=\\dfrac{e^{-\\lambda}\\lambda^k}{k!}$',
+       '$P(X=k)=\\dfrac{\\lambda^k}{k!}$',
+       '$P(X=k)=e^{-\\lambda}\\lambda^k$',
+       '$P(X=k)=\\dfrac{e^{\\lambda}\\lambda^k}{k!}$'],
+   ans:0,
+   exp:'$\\mathrm{Po}(\\lambda)$：$P(X=k)=e^{-\\lambda}\\lambda^k/k!$、$E[X]=\\mathrm{Var}(X)=\\lambda$。'},
+
+  {lv:'A',cat:'離散分布',type:'正誤',pts:10,time:18,
+   q:'ポアソン分布 $\\mathrm{Po}(\\lambda)$ の階乗モーメント $E[X(X-1)]=\\lambda^2$ が成り立つ。',
+   cs:['正しい','誤り'],ans:0,
+   exp:'$E[X(X-1)]=\\lambda^2$、$E[X(X-1)(X-2)]=\\lambda^3$。ポアソン分布の重要な性質。'},
+
+  {lv:'A',cat:'離散分布',type:'穴埋め',pts:12,time:25,
+   q:'幾何分布 $\\mathrm{NB}(1,p)$（初回成功までの試行回数）の期待値と分散はどれか？',
+   cs:['$E[X]=1/p,\\ \\mathrm{Var}(X)=(1-p)/p^2$',
+       '$E[X]=p,\\ \\mathrm{Var}(X)=p(1-p)$',
+       '$E[X]=1/p,\\ \\mathrm{Var}(X)=1/p^2$',
+       '$E[X]=(1-p)/p,\\ \\mathrm{Var}(X)=(1-p)/p^2$'],
+   ans:0,wide:true,
+   exp:'幾何分布 $\\mathrm{NB}(1,p)$：$E[X]=1/p$、$\\mathrm{Var}(X)=(1-p)/p^2$。'},
+
+  {lv:'A',cat:'離散分布',type:'穴埋め',pts:12,time:25,
+   q:'ファーストサクセス分布 $Fs(p)$（初回成功までの失敗回数）の期待値はどれか？',
+   cs:['$(1-p)/p$','$1/p$','$p/(1-p)$','$(1-p)/p^2$'],
+   ans:0,
+   exp:'$Fs(p)=\\mathrm{NB}(1,p)-1$：失敗回数 $Y=X-1$ の分布。$E[Y]=(1-p)/p$。'},
+
+  {lv:'A',cat:'連続分布',type:'穴埋め',pts:10,time:22,
+   q:'連続一様分布 $U(a,b)$ の確率密度関数はどれか？',
+   cs:['$f(x)=\\dfrac{1}{b-a}$（$a<x<b$）',
+       '$f(x)=\\dfrac{1}{b+a}$',
+       '$f(x)=b-a$',
+       '$f(x)=\\dfrac{x-a}{b-a}$'],
+   ans:0,
+   exp:'$U(a,b)$：$f(x)=1/(b-a)$、$E[X]=(a+b)/2$、$\\mathrm{Var}(X)=(b-a)^2/12$。'},
+
+  {lv:'A',cat:'連続分布',type:'穴埋め',pts:10,time:22,
+   q:'正規分布 $N(\\mu,\\sigma^2)$ の確率密度関数はどれか？',
+   cs:['$f(x)=\\dfrac{1}{\\sqrt{2\\pi}\\,\\sigma}\\exp\\!\\left(-\\dfrac{(x-\\mu)^2}{2\\sigma^2}\\right)$',
+       '$f(x)=\\dfrac{1}{\\sqrt{\\pi}\\,\\sigma}\\exp\\!\\left(-\\dfrac{(x-\\mu)^2}{\\sigma^2}\\right)$',
+       '$f(x)=\\dfrac{1}{2\\sigma}\\exp\\!\\left(-\\dfrac{|x-\\mu|}{\\sigma}\\right)$',
+       '$f(x)=\\dfrac{\\sigma}{\\sqrt{2\\pi}}\\exp\\!\\left(-\\dfrac{(x-\\mu)^2}{2}\\right)$'],
+   ans:0,wide:true,
+   exp:'正規分布の確率密度関数。$E[X]=\\mu$、$\\mathrm{Var}(X)=\\sigma^2$。'},
+
+  {lv:'A',cat:'連続分布',type:'穴埋め',pts:12,time:25,
+   q:'ガンマ分布 $\\Gamma(\\alpha,\\beta)$（rate parameter $\\beta$）の確率密度関数はどれか？',
+   cs:['$f(x)=\\dfrac{\\beta^\\alpha}{\\Gamma(\\alpha)}x^{\\alpha-1}e^{-\\beta x}$（$x>0$）',
+       '$f(x)=\\dfrac{x^{\\alpha-1}e^{-x}}{\\Gamma(\\alpha)}$',
+       '$f(x)=\\dfrac{\\beta^\\alpha}{\\alpha!}x^{\\alpha}e^{-\\beta x}$',
+       '$f(x)=\\beta e^{-\\beta x}$'],
+   ans:0,wide:true,
+   exp:'$\\Gamma(\\alpha,\\beta)$：$E[X]=\\alpha/\\beta$、$\\mathrm{Var}(X)=\\alpha/\\beta^2$。'},
+
+  {lv:'A',cat:'連続分布',type:'穴埋め',pts:10,time:22,
+   q:'指数分布 $\\Gamma(1,\\lambda)$ の期待値と分散はどれか？',
+   cs:['$E[X]=1/\\lambda,\\ \\mathrm{Var}(X)=1/\\lambda^2$',
+       '$E[X]=\\lambda,\\ \\mathrm{Var}(X)=\\lambda^2$',
+       '$E[X]=1/\\lambda,\\ \\mathrm{Var}(X)=1/\\lambda$',
+       '$E[X]=\\lambda,\\ \\mathrm{Var}(X)=1/\\lambda^2$'],
+   ans:0,wide:true,
+   exp:'指数分布 $\\Gamma(1,\\lambda)$：$f(x)=\\lambda e^{-\\lambda x}$、$E[X]=1/\\lambda$、$\\mathrm{Var}(X)=1/\\lambda^2$。無記憶性が特徴。'},
+
+  {lv:'A',cat:'連続分布',type:'穴埋め',pts:12,time:25,
+   q:'ベータ分布 $\\mathrm{Beta}(p,q)$ の期待値と分散はどれか？',
+   cs:['$E[X]=\\dfrac{p}{p+q},\\ \\mathrm{Var}(X)=\\dfrac{pq}{(p+q)^2(p+q+1)}$',
+       '$E[X]=\\dfrac{p}{q},\\ \\mathrm{Var}(X)=\\dfrac{pq}{(p+q)^2}$',
+       '$E[X]=\\dfrac{q}{p+q},\\ \\mathrm{Var}(X)=\\dfrac{pq}{(p+q)^2}$',
+       '$E[X]=\\dfrac{p}{p+q},\\ \\mathrm{Var}(X)=\\dfrac{pq}{(p+q)^3}$'],
+   ans:0,wide:true,
+   exp:'$\\mathrm{Beta}(p,q)$：$E[X]=p/(p+q)$、$\\mathrm{Var}(X)=pq/[(p+q)^2(p+q+1)]$。'},
+
+  {lv:'A',cat:'確率変数の変換',type:'穴埋め',pts:15,time:25,
+   q:'$Y=g(X)$（$g$ は単調）のとき $Y$ の確率密度関数はどれか？',
+   cs:['$f_Y(y)=f_X(g^{-1}(y))\\left|\\dfrac{dg^{-1}}{dy}\\right|$',
+       '$f_Y(y)=f_X(g(y))$',
+       '$f_Y(y)=f_X(g^{-1}(y))$',
+       '$f_Y(y)=f_X(y)\\cdot g\'(y)$'],
+   ans:0,wide:true,
+   exp:'変数変換：$f_Y(y)=f_X(g^{-1}(y))|dx/dy|$。ヤコビアンを忘れずに。'},
+
+  {lv:'A',cat:'確率変数の変換',type:'穴埋め',pts:15,time:25,
+   q:'積率母関数（モーメント母関数）$M_X(t)$ の定義はどれか？',
+   cs:['$M_X(t)=E[e^{tX}]$',
+       '$M_X(t)=E[e^{X/t}]$',
+       '$M_X(t)=\\log E[e^{tX}]$',
+       '$M_X(t)=E[tX]$'],
+   ans:0,
+   exp:'$M_X(t)=E[e^{tX}]$。$n$ 次モーメント $E[X^n]=M_X^{(n)}(0)$（$t=0$ での $n$ 次微分）。'},
+
+  // ── Level B ──
+  {lv:'B',cat:'推定の基礎',type:'穴埋め',pts:15,time:25,
+   q:'クラメール・ラオの不等式はどれか？（$I(\\theta)$ はフィッシャー情報量、$\\hat\\theta$ は不偏推定量）',
+   cs:['$\\mathrm{Var}(\\hat\\theta)\\geq\\dfrac{1}{I(\\theta)}$',
+       '$\\mathrm{Var}(\\hat\\theta)\\geq I(\\theta)$',
+       '$\\mathrm{Var}(\\hat\\theta)\\leq\\dfrac{1}{I(\\theta)}$',
+       '$E[\\hat\\theta]\\geq\\dfrac{1}{I(\\theta)}$'],
+   ans:0,
+   exp:'クラメール・ラオの不等式：$\\mathrm{Var}(\\hat\\theta)\\geq 1/I(\\theta)$。不偏推定量の分散の理論的下限。'},
+
+  {lv:'B',cat:'推定の基礎',type:'正誤',pts:10,time:18,
+   q:'一致推定量とは、$n\\to\\infty$ のとき推定量が確率収束の意味で真の値に収束する推定量のことである。',
+   cs:['正しい','誤り'],ans:0,
+   exp:'一致性：$\\hat\\theta_n\\xrightarrow{P}\\theta$（確率収束）。弱一致性。強一致性は $\\hat\\theta_n\\xrightarrow{a.s.}\\theta$。'},
+
+  {lv:'B',cat:'推定の基礎',type:'穴埋め',pts:12,time:22,
+   q:'チェビシェフの不等式はどれか？（$\\mu=E[X]$、$\\sigma^2=\\mathrm{Var}(X)$、$k>0$）',
+   cs:['$P(|X-\\mu|\\geq k\\sigma)\\leq\\dfrac{1}{k^2}$',
+       '$P(|X-\\mu|\\geq k\\sigma)\\geq\\dfrac{1}{k^2}$',
+       '$P(|X-\\mu|\\geq k)\\leq\\dfrac{\\sigma^2}{k}$',
+       '$P(|X|\\geq k)\\leq\\dfrac{\\sigma^2}{k^2}$'],
+   ans:0,
+   exp:'$P(|X-\\mu|\\geq k\\sigma)\\leq 1/k^2$。分布によらず成立する確率の上限。'},
+
+  {lv:'B',cat:'区間推定',type:'穴埋め',pts:15,time:25,
+   q:'母分散 $\\sigma^2$ が既知の正規母集団で母平均を推定する統計量はどれか？',
+   cs:['$Z=\\dfrac{\\bar{X}-\\mu}{\\sigma/\\sqrt{n}}\\sim N(0,1)$',
+       '$T=\\dfrac{\\bar{X}-\\mu}{S/\\sqrt{n}}\\sim t(n-1)$',
+       '$\\chi^2=\\dfrac{(n-1)S^2}{\\sigma^2}\\sim\\chi^2(n-1)$',
+       '$Z=\\dfrac{\\bar{X}-\\mu}{S/\\sqrt{n}}\\sim N(0,1)$'],
+   ans:0,wide:true,
+   exp:'母分散既知 → $Z$ 統計量。95%信頼区間：$\\bar X\\pm 1.96\\cdot\\sigma/\\sqrt{n}$。'},
+
+  {lv:'B',cat:'区間推定',type:'穴埋め',pts:15,time:25,
+   q:'母分散未知の正規母集団で母平均を推定する統計量はどれか？',
+   cs:['$T=\\dfrac{\\bar{X}-\\mu}{S/\\sqrt{n}}\\sim t(n-1)$',
+       '$Z=\\dfrac{\\bar{X}-\\mu}{\\sigma/\\sqrt{n}}\\sim N(0,1)$',
+       '$T=\\dfrac{\\bar{X}-\\mu}{S/\\sqrt{n}}\\sim t(n)$',
+       '$\\chi^2=\\dfrac{(n-1)S^2}{\\sigma^2}\\sim\\chi^2(n-1)$'],
+   ans:0,wide:true,
+   exp:'母分散未知 → $t$ 統計量。自由度 $n-1$ の $t$ 分布に従う。'},
+
+  {lv:'B',cat:'区間推定',type:'穴埋め',pts:15,time:25,
+   q:'母平均未知の正規母集団で母分散を推定する統計量はどれか？',
+   cs:['$\\chi^2=\\dfrac{(n-1)S^2}{\\sigma^2}\\sim\\chi^2(n-1)$',
+       '$\\chi^2=\\dfrac{nS^2}{\\sigma^2}\\sim\\chi^2(n)$',
+       '$Z=\\dfrac{S^2-\\sigma^2}{\\sigma^2/n}\\sim N(0,1)$',
+       '$F=\\dfrac{S^2}{\\sigma^2}\\sim F(n-1,1)$'],
+   ans:0,wide:true,
+   exp:'$\\chi^2=(n-1)S^2/\\sigma^2\\sim\\chi^2(n-1)$。自由度 $n-1$ のカイ二乗分布に従う。'},
+
+  {lv:'B',cat:'区間推定',type:'穴埋め',pts:15,time:25,
+   q:'等分散仮説（$H_0:\\sigma_1^2=\\sigma_2^2$）の検定統計量はどれか？',
+   cs:['$F=\\dfrac{S_1^2}{S_2^2}\\sim F(m-1,n-1)$',
+       '$T=\\dfrac{S_1^2-S_2^2}{S_p}\\sim t(m+n-2)$',
+       '$Z=\\dfrac{S_1^2-S_2^2}{\\sigma}\\sim N(0,1)$',
+       '$\\chi^2=\\dfrac{S_1^2}{S_2^2}\\sim\\chi^2(m-1)$'],
+   ans:0,wide:true,
+   exp:'$F=S_1^2/S_2^2\\sim F(m-1,n-1)$（帰無仮説 $\\sigma_1^2=\\sigma_2^2$ のもと）。'},
+
+  {lv:'B',cat:'検定',type:'穴埋め',pts:12,time:22,
+   q:'仮説検定における「第1種の誤り」はどれか？',
+   cs:['帰無仮説 $H_0$ が真なのに棄却する誤り',
+       '対立仮説 $H_1$ が真なのに $H_0$ を採択する誤り',
+       '標本サイズが不十分で検出力が低い誤り',
+       '$p$ 値を誤って計算する誤り'],
+   ans:0,wide:true,
+   exp:'第1種の誤り（$\\alpha$-error）：$H_0$ が真なのに棄却。その確率が有意水準 $\\alpha$。'},
+
+  {lv:'B',cat:'検定',type:'穴埋め',pts:12,time:22,
+   q:'仮説検定における「第2種の誤り」はどれか？',
+   cs:['対立仮説 $H_1$ が真なのに帰無仮説 $H_0$ を採択する誤り',
+       '帰無仮説 $H_0$ が真なのに棄却する誤り',
+       '$\\alpha$ を大きくしすぎる誤り',
+       '$p$ 値が $0.05$ を超える誤り'],
+   ans:0,wide:true,
+   exp:'第2種の誤り（$\\beta$-error）：$H_1$ が真なのに $H_0$ を採択。検出力 $=1-\\beta$。'},
+
+  {lv:'B',cat:'検定',type:'穴埋め',pts:15,time:25,
+   q:'適合度検定の統計量はどれか？（$O_i$：観測度数、$E_i$：期待度数）',
+   cs:['$\\chi^2=\\displaystyle\\sum_i\\dfrac{(O_i-E_i)^2}{E_i}\\sim\\chi^2(k-1)$',
+       '$\\chi^2=\\displaystyle\\sum_i\\dfrac{(O_i-E_i)^2}{O_i}\\sim\\chi^2(k)$',
+       '$\\chi^2=\\displaystyle\\sum_i(O_i-E_i)^2\\sim\\chi^2(k-1)$',
+       '$F=\\displaystyle\\sum_i\\dfrac{O_i}{E_i}\\sim F(k-1,n-k)$'],
+   ans:0,wide:true,
+   exp:'$\\chi^2=\\sum(O_i-E_i)^2/E_i\\sim\\chi^2(k-1-p)$（$p$：推定パラメータ数）。'},
+
+  {lv:'B',cat:'検定',type:'穴埋め',pts:15,time:25,
+   q:'大標本の場合の母比率推定の統計量はどれか？（$\\hat p$：標本比率）',
+   cs:['$Z=\\dfrac{\\hat p-p_0}{\\sqrt{p_0(1-p_0)/n}}\\sim N(0,1)$',
+       '$T=\\dfrac{\\hat p-p_0}{\\sqrt{\\hat p(1-\\hat p)/n}}\\sim t(n-1)$',
+       '$\\chi^2=\\dfrac{n(\\hat p-p_0)^2}{p_0}\\sim\\chi^2(1)$',
+       '$Z=\\dfrac{\\hat p-p_0}{\\sqrt{\\hat p/n}}\\sim N(0,1)$'],
+   ans:0,wide:true,
+   exp:'大標本の母比率検定：$Z=(\\hat p-p_0)/\\sqrt{p_0q_0/n}\\sim N(0,1)$。95%信頼区間：$\\hat p\\pm 1.96\\sqrt{\\hat p(1-\\hat p)/n}$。'},
+
+  {lv:'B',cat:'分布',type:'穴埋め',pts:12,time:22,
+   q:'$t$ 分布 $t(p)$ の分散はどれか？（$p>2$）',
+   cs:['$\\dfrac{p}{p-2}$','$p$','$1$','$\\dfrac{p-2}{p}$'],
+   ans:0,
+   exp:'$t(p)$：$E[X]=0$（$p>1$）、$\\mathrm{Var}(X)=p/(p-2)$（$p>2$）。正規分布より裾が厚い。'},
+
+  {lv:'B',cat:'分布',type:'穴埋め',pts:12,time:22,
+   q:'カイ二乗分布 $\\Gamma(n/2,1/2)\\equiv\\chi^2(n)$ の期待値と分散はどれか？',
+   cs:['$E[X]=n,\\ \\mathrm{Var}(X)=2n$',
+       '$E[X]=n/2,\\ \\mathrm{Var}(X)=n$',
+       '$E[X]=2n,\\ \\mathrm{Var}(X)=n$',
+       '$E[X]=n,\\ \\mathrm{Var}(X)=n^2$'],
+   ans:0,wide:true,
+   exp:'$\\chi^2(n)=\\Gamma(n/2,1/2)$：$E[X]=n$、$\\mathrm{Var}(X)=2n$。'},
+
+  {lv:'B',cat:'回帰分析',type:'穴埋め',pts:15,time:25,
+   q:'単回帰 $Y=\\alpha+\\beta x$ の最小二乗推定量 $\\hat\\beta$ はどれか？',
+   cs:['$\\hat\\beta=\\dfrac{\\sum(x_i-\\bar x)(Y_i-\\bar Y)}{\\sum(x_i-\\bar x)^2}$',
+       '$\\hat\\beta=\\dfrac{\\sum x_iY_i}{\\sum x_i^2}$',
+       '$\\hat\\beta=\\dfrac{\\bar Y}{\\bar x}$',
+       '$\\hat\\beta=\\dfrac{\\sum(Y_i-\\bar Y)^2}{\\sum(x_i-\\bar x)^2}$'],
+   ans:0,wide:true,
+   exp:'$\\hat\\beta=S_{xy}/S_{xx}$。OLS（最小二乗法）で導出。$\\hat\\alpha=\\bar Y-\\hat\\beta\\bar x$。'},
+
+  // ── Level C ──
+  {lv:'C',cat:'時系列',type:'穴埋め',pts:20,time:30,
+   q:'AR(1) モデル $Y_t=\\phi_0+\\phi_1 Y_{t-1}+\\varepsilon_t$ の（定常）平均はどれか？',
+   cs:['$\\mu=\\dfrac{\\phi_0}{1-\\phi_1}$',
+       '$\\mu=\\phi_0$',
+       '$\\mu=\\dfrac{\\phi_0}{\\phi_1}$',
+       '$\\mu=1-\\phi_1$'],
+   ans:0,
+   exp:'定常 AR(1) の平均：$E[Y_t]=\\phi_0/(1-\\phi_1)$。定常性条件：$|\\phi_1|<1$。'},
+
+  {lv:'C',cat:'時系列',type:'穴埋め',pts:20,time:30,
+   q:'AR(1) の自己共分散（時差 $h\\geq0$）はどれか？（$\\gamma_0=\\mathrm{Var}(Y_t)$）',
+   cs:['$\\gamma_h=\\phi_1^h\\cdot\\gamma_0$',
+       '$\\gamma_h=\\phi_1\\cdot h\\cdot\\gamma_0$',
+       '$\\gamma_h=\\phi_1^h$',
+       '$\\gamma_h=\\gamma_0/\\phi_1^h$'],
+   ans:0,
+   exp:'$\\gamma_h=\\phi_1^h\\gamma_0$（$\\gamma_0=\\sigma_\\varepsilon^2/(1-\\phi_1^2)$）。自己相関 $\\rho_h=\\phi_1^h$。'},
+
+  {lv:'C',cat:'時系列',type:'正誤',pts:15,time:20,
+   q:'$AR(p)$ モデルが定常性を持つ条件は、特性方程式 $1-\\phi_1 z-\\cdots-\\phi_p z^p=0$ の根がすべて単位円の外（$|z|>1$）にあることである。',
+   cs:['正しい','誤り'],ans:0,
+   exp:'正しい。$|z|>1$（単位円の外）が $AR(p)$ の定常性条件。'},
+
+  {lv:'C',cat:'時系列',type:'穴埋め',pts:20,time:30,
+   q:'MA(2) モデル $Y_t=\\theta_0+\\varepsilon_t-\\theta_1\\varepsilon_{t-1}-\\theta_2\\varepsilon_{t-2}$ の時差0の自己共分散はどれか？',
+   cs:['$(1+\\theta_1^2+\\theta_2^2)\\sigma^2$',
+       '$\\sigma^2$',
+       '$(\\theta_1^2+\\theta_2^2)\\sigma^2$',
+       '$(1-\\theta_1^2-\\theta_2^2)\\sigma^2$'],
+   ans:0,
+   exp:'$\\gamma_0=(1+\\theta_1^2+\\theta_2^2)\\sigma^2$、$\\gamma_1=(-\\theta_1+\\theta_1\\theta_2)\\sigma^2$、$\\gamma_2=-\\theta_2\\sigma^2$。'},
+
+  {lv:'C',cat:'時系列',type:'正誤',pts:15,time:20,
+   q:'$MA(q)$ が反転可能（invertible）である条件は、特性方程式 $1-\\theta_1 z-\\cdots-\\theta_q z^q=0$ の根がすべて単位円の外にあることである。',
+   cs:['正しい','誤り'],ans:0,
+   exp:'$MA(q)$ の反転可能条件と識別可能条件は同一：特性方程式の根がすべて $|z|>1$（単位円の外）。'},
+
+  {lv:'C',cat:'順序統計量',type:'穴埋め',pts:20,time:30,
+   q:'標準一様分布 $U(0,1)$ からの $n$ 個の標本の順序統計量 $X_{(i)}$ が従う分布はどれか？',
+   cs:['$\\mathrm{Beta}(i,\\,n-i+1)$',
+       '$\\mathrm{Beta}(i-1,\\,n-i)$',
+       '$U(0,1)$',
+       '$\\mathrm{Beta}(i,\\,n+1)$'],
+   ans:0,
+   exp:'$X_{(i)}\\sim\\mathrm{Beta}(i,n-i+1)$。pdf：$f(x)=\\dfrac{n!}{(i-1)!(n-i)!}x^{i-1}(1-x)^{n-i}$。'},
+
+  {lv:'C',cat:'順序統計量',type:'穴埋め',pts:20,time:30,
+   q:'順序統計量 $X_{(i)}$ の一般的な確率密度関数はどれか？（$f$：原分布のpdf、$F$：cdf）',
+   cs:['$\\dfrac{n!}{(i-1)!(n-i)!}[F(x)]^{i-1}[1-F(x)]^{n-i}f(x)$',
+       '$n[F(x)]^{n-1}f(x)$',
+       '$\\dbinom{n}{i}[F(x)]^i f(x)$',
+       '$n![F(x)]^{i-1}f(x)$'],
+   ans:0,wide:true,
+   exp:'$f_{X_{(i)}}(x)=\\dfrac{n!}{(i-1)!(n-i)!}F(x)^{i-1}(1-F(x))^{n-i}f(x)$。$i=1$ で最小値、$i=n$ で最大値の密度関数。'},
+
+  {lv:'C',cat:'最尤推定',type:'穴埋め',pts:20,time:30,
+   q:'平均 $\\mu$ の指数分布から $n$ 個のサンプルを得たときの $\\mu$ のMLEはどれか？',
+   cs:['$\\hat\\mu=\\bar X=\\dfrac{1}{n}\\displaystyle\\sum_{i=1}^n X_i$',
+       '$\\hat\\mu=\\dfrac{n}{\\sum X_i}$',
+       '$\\hat\\mu=\\dfrac{1}{\\sum X_i}$',
+       '$\\hat\\mu=\\dfrac{\\sum X_i}{n-1}$'],
+   ans:0,wide:true,
+   exp:'指数分布（平均 $\\mu$）の対数尤度を最大化すると $\\hat\\mu=\\bar X$。$\\lambda=1/\\mu$ のMLEは $1/\\bar X$。'},
+
+  {lv:'C',cat:'最尤推定',type:'穴埋め',pts:25,time:35,
+   q:'指数分布から時間 $T$ まで観測し、$m$ 個が観測時間内に寿命となったとき $\\mu$ のMLEはどれか？',
+   cs:['$\\hat\\mu=\\dfrac{\\sum_{i=1}^n\\min(X_i,T)}{m}$',
+       '$\\hat\\mu=\\dfrac{T}{m}$',
+       '$\\hat\\mu=\\dfrac{\\sum X_i}{m}$',
+       '$\\hat\\mu=\\dfrac{nT}{m}$'],
+   ans:0,wide:true,
+   exp:'打ち切りデータのMLE：$\\hat\\mu=\\sum\\min(X_i,T)/m$（総観測時間 ÷ 失敗数）。'},
+
+  {lv:'C',cat:'分布',type:'穴埋め',pts:18,time:25,
+   q:'$F$ 分布 $F(m,n)$ の期待値はどれか？（$n>2$）',
+   cs:['$\\dfrac{n}{n-2}$','$\\dfrac{m}{m-2}$','$\\dfrac{n}{n+2}$','$1$'],
+   ans:0,
+   exp:'$F(m,n)$：$E[X]=n/(n-2)$（$n>2$）。$\\mathrm{Var}(X)=2n^2(m+n-2)/[m(n-2)^2(n-4)]$（$n>4$）。'},
+
+  {lv:'C',cat:'分布',type:'正誤',pts:15,time:20,
+   q:'$F$ 分布において $X\\sim F(m,n)$ ならば $1/X\\sim F(n,m)$ が成り立つ。',
+   cs:['正しい','誤り'],ans:0,
+   exp:'正しい。$F$ 分布の $m,n$ 交換公式：$1/F(m,n)\\sim F(n,m)$。等分散検定で活用。'},
+
+  {lv:'C',cat:'推定・検定',type:'穴埋め',pts:20,time:30,
+   q:'二次元正規母集団の無相関検定（$H_0:\\rho=0$）の統計量はどれか？（$r$：標本相関係数）',
+   cs:['$T=\\dfrac{r\\sqrt{n-2}}{\\sqrt{1-r^2}}\\sim t(n-2)$',
+       '$Z=\\dfrac{r}{\\sqrt{(1-r^2)/n}}\\sim N(0,1)$',
+       '$T=\\dfrac{r\\sqrt{n}}{\\sqrt{1-r^2}}\\sim t(n-1)$',
+       '$\\chi^2=n\\cdot r^2\\sim\\chi^2(1)$'],
+   ans:0,wide:true,
+   exp:'無相関検定：$T=r\\sqrt{n-2}/\\sqrt{1-r^2}\\sim t(n-2)$（$H_0:\\rho=0$ のもと）。'},
+];
+
+let lvl,questions,qIdx,score,combo,maxCombo,correct,timings,tInterval,tLeft,answered,qStartTime;
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=0|Math.random()*(i+1);[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function show(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo(0,0);
+}
+function pickLv(l,el){
+  lvl=l;
+  document.querySelectorAll('.lv-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  const b=document.getElementById('gobtn');
+  b.disabled=false;b.textContent=`Level ${l} でスタート →`;
+}
+function startGame(){
+  if(!lvl)return;
+  const pool=ALL_QUESTIONS.filter(q=>q.lv===lvl);
+  questions=shuffle([...pool]).slice(0,Math.min(10,pool.length));
+  qIdx=0;score=0;combo=0;maxCombo=0;correct=0;timings=[];
+  show('s1');renderQ();
+}
+function renderQ(){
+  answered=false;
+  const q=questions[qIdx];
+  qStartTime=Date.now();
+  document.getElementById('qprog').textContent=`${qIdx+1} / ${questions.length}`;
+  document.getElementById('scoreDisp').textContent=`${score} pts`;
+  updateCombo();
+  document.getElementById('xpBar').style.width=(qIdx/questions.length*100)+'%';
+  document.getElementById('qMeta').innerHTML=
+    `<span class="tag tag-topic">${q.cat}</span>`+
+    `<span class="tag tag-type">${q.type}</span>`+
+    `<span class="tag tag-pts">+${q.pts}pts</span>`;
+  document.getElementById('qBody').innerHTML=q.q;
+  const fEl=document.getElementById('qForm');
+  if(q.f){fEl.innerHTML=q.f;fEl.style.display='block';}else{fEl.style.display='none';}
+  document.getElementById('fbArea').style.display='none';
+  document.getElementById('nxtBtn').style.display='none';
+  document.getElementById('lvupBox').classList.remove('show');
+
+  const area=document.getElementById('ansArea');
+  if(q.type==='正誤'){
+    area.innerHTML=`<div class="tf-row">
+      <button class="tf-btn" onclick="pick(0,this)">⭕ 正しい</button>
+      <button class="tf-btn" onclick="pick(1,this)">❌ 誤り</button>
+    </div>`;
+  } else {
+    const sh=shuffle([0,1,2,3]);
+    const cls=q.wide?'choices wide':'choices';
+    area.innerHTML=`<div class="${cls}">${sh.map(i=>`<button class="ch" onclick="pick(${i},this)">${q.cs[i]}</button>`).join('')}</div>`;
+  }
+  typeset();
+  startTimer(q.time);
+}
+function typeset(){
+  if(window.MathJax&&MathJax.typesetPromise){
+    MathJax.typesetPromise([document.getElementById('s1'),document.getElementById('fbArea'),document.getElementById('s3')]).catch(()=>{});
+  }
+}
+function startTimer(secs){
+  clearInterval(tInterval);tLeft=secs;
+  const bar=document.getElementById('tBar');
+  bar.style.width='100%';bar.classList.remove('warn');
+  tInterval=setInterval(()=>{
+    tLeft--;
+    const p=Math.max(0,tLeft/secs*100);
+    bar.style.width=p+'%';
+    if(p<30)bar.classList.add('warn');
+    if(tLeft<=0){clearInterval(tInterval);if(!answered)timeUp();}
+  },1000);
+}
+function timeUp(){answered=true;combo=0;updateCombo();showFeedback(false,questions[qIdx]);}
+function pick(idx,btn){
+  if(answered)return;
+  answered=true;clearInterval(tInterval);
+  const q=questions[qIdx];
+  const elapsed=(Date.now()-qStartTime)/1000;
+  timings.push(elapsed);
+  const ok=idx===q.ans;
+  if(q.type==='正誤'){
+    document.querySelectorAll('.tf-btn').forEach((b,i)=>{b.disabled=true;if(i===q.ans)b.classList.add('ok');});
+    if(!ok)btn.classList.add('ng');
+  } else {
+    document.querySelectorAll('.ch').forEach(b=>{
+      b.disabled=true;
+      if(parseInt(b.getAttribute('onclick').match(/\d+/)[0])===q.ans)b.classList.add('ok');
+    });
+    if(!ok)btn.classList.add('ng');
+  }
+  if(ok){
+    combo++;correct++;if(combo>maxCombo)maxCombo=combo;
+    const mul=Math.min(combo,3);
+    const tb=Math.max(0,Math.floor((q.time-elapsed)*.5));
+    const gained=q.pts*mul+tb;
+    score+=gained;
+    document.getElementById('scoreDisp').textContent=`${score} pts`;
+    updateCombo();spawnPop(`+${gained}`);
+    if(combo===3||combo===6){
+      const bx=document.getElementById('lvupBox');
+      bx.textContent=combo===3?'🔥 3コンボ！×2倍！':'⚡ 6コンボ！×3倍！';
+      bx.classList.add('show');setTimeout(()=>bx.classList.remove('show'),1500);
+    }
+  } else {combo=0;updateCombo();}
+  showFeedback(ok,q);
+}
+function spawnPop(t){
+  const el=document.createElement('div');el.className='score-popup';el.textContent=t;
+  const r=document.getElementById('scoreDisp').getBoundingClientRect();
+  el.style.left=r.left+'px';el.style.top=(r.top+window.scrollY)+'px';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),900);
+}
+function updateCombo(){
+  const el=document.getElementById('comboDisp');
+  if(combo>=2){el.textContent=`🔥 ${combo}コンボ ×${Math.min(combo,3)}`;el.classList.remove('combo-pop');void el.offsetWidth;el.classList.add('combo-pop');}
+  else el.textContent='';
+}
+function showFeedback(ok,q){
+  const fb=document.getElementById('fbArea');
+  fb.style.display='block';
+  const ct=(ok&&combo>=2)?`<span class="fb-combo">×${Math.min(combo,3)} コンボ</span>`:'';
+  fb.innerHTML=`<div class="fb ${ok?'ok':'ng'}">
+    <div class="fb-head">${ok?'✓ 正解！':'✗ 不正解'} ${ct}</div>
+    ${!ok?`<div style="margin-bottom:6px;font-size:12px;opacity:.85;">正解：${q.cs[q.ans]}</div>`:''}
+    <div>${q.exp}</div>
+  </div>`;
+  document.getElementById('nxtBtn').style.display='block';
+  document.getElementById('xpBar').style.width=(((qIdx+1)/questions.length)*100)+'%';
+  typeset();
+}
+function nextQ(){qIdx++;if(qIdx>=questions.length)showResult();else renderQ();}
+function showResult(){
+  clearInterval(tInterval);
+  const acc=Math.round(correct/questions.length*100);
+  const avg=timings.length?(timings.reduce((a,b)=>a+b,0)/timings.length).toFixed(1):'—';
+  const grades=[[95,'S','🏆','伝説のアクチュアリー','完璧！'],[80,'A','🥇','優秀','素晴らしい成績です'],[65,'B','🥈','良好','あと少しで上位ランク'],[50,'C','🥉','まずまず','基礎を固めよう'],[0,'D','📚','要復習','公式から丁寧に復習しよう']];
+  const [,grade,rank,label,sub]=grades.find(([t])=>acc>=t);
+  document.getElementById('resRank').textContent=rank;
+  document.getElementById('resGrade').textContent=`RANK ${grade} — ${label}`;
+  document.getElementById('resSub').textContent=sub;
+  document.getElementById('rsScore').textContent=score;
+  document.getElementById('rsAcc').textContent=acc+'%';
+  document.getElementById('rsCombo').textContent=maxCombo;
+  document.getElementById('rsTime').textContent=avg+'s';
+  const ms=[];
+  if(acc===100)ms.push('🎯 パーフェクト');
+  if(maxCombo>=5)ms.push('🔥 5コンボ達成');
+  if(score>=200)ms.push('💎 ハイスコア');
+  if(parseFloat(avg)<8)ms.push('⚡ スピードスター');
+  document.getElementById('medals').innerHTML=ms.map(m=>`<span class="medal">${m}</span>`).join('');
+  show('s2');
+}
+function showList(){
+  const allCats=['全て',...new Set(ALL_QUESTIONS.map(q=>q.cat))];
+  document.getElementById('catTabs').innerHTML=allCats.map((c,i)=>
+    `<div class="cat-tab ${i===0?'active':''}" onclick="filterList('${c}',this)">${c}</div>`
+  ).join('');
+  renderList('全て');
+  show('s3');
+  setTimeout(()=>{
+    if(window.MathJax&&MathJax.typesetPromise)
+      MathJax.typesetPromise([document.getElementById('s3')]).catch(()=>{});
+  },100);
+}
+function filterList(cat,el){
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderList(cat);
+  setTimeout(()=>{
+    if(window.MathJax&&MathJax.typesetPromise)
+      MathJax.typesetPromise([document.getElementById('qList')]).catch(()=>{});
+  },100);
+}
+function renderList(cat){
+  const lvLabel={A:'Lv.A',B:'Lv.B',C:'Lv.C'};
+  const qs=cat==='全て'?ALL_QUESTIONS:ALL_QUESTIONS.filter(q=>q.cat===cat);
+  document.getElementById('qList').innerHTML=qs.map((q,i)=>`
+    <div class="q-list-item">
+      <div class="q-num">
+        <span>${String(i+1).padStart(2,'0')}</span>
+        <span class="cat-badge">${q.cat}</span>
+        <span style="margin-left:auto;">${lvLabel[q.lv]}</span>
+      </div>
+      <div class="q-text">${q.q}</div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>
